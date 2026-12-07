@@ -44,3 +44,6 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   - `startJL.py` removed (user confirmed it is no longer needed).
   - Open from review (not done): items 9–12 (module order, Flettner k mutation, righting-moment Fz,
     Kramer deg/rad) and the smaller issues list.
+- 2026-12-07: `requirements.txt` updated to the versions tested here (Python 3.13): numpy 2.2.1, scipy 1.15.1,
+  pandas 2.2.3, matplotlib 3.10.0, progressbar2 4.5.0, pytest 9.0.3. Dropped unused imageio and jupyterlab.
+  Verified in a fresh venv: installs cleanly, same test results, swopp case gives the same solution.
