@@ -272,12 +272,25 @@ def run(config, ship, environment, ship_state, force_modules, opt_var_names, opt
     outfolder = f'results_{configfile[:-4]}'
     os.makedirs(outfolder, exist_ok=True)
     df.to_csv(os.path.join(outfolder, 'envelope.csv'), index=False, float_format='%.4g')
-    plot_envelope(df, os.path.join(outfolder, 'envelope.pdf'))
+    plot_envelope(df, os.path.join(outfolder, 'envelope.pdf'), subtitle=describe_directions(E))
     print(df[['dir_deg', 'wind_kn', 'Hs_m', 'Tp_s', 'feasible']].to_string(index=False))
     return df
 
 
-def plot_envelope(df, filename, reference=None, reference_label='reference'):
+def describe_directions(E):
+    '''one line on how waves and current are directed relative to the wind'''
+    w, c = E.get('wave_direction_deg'), E.get('current_direction_deg')
+    off = E.get('wave_offset_deg', 0.0)
+    if w is None and c is None and off == 0:
+        return 'wind, waves and current from the same direction'
+    waves = (f'waves fixed from {w:g} deg' if w is not None else
+             'waves from the wind direction' + (f' {off:+g} deg' if off else ''))
+    current = f'current fixed from {c:g} deg' if c is not None else 'current from the wind direction'
+    return f'over the wind direction; {waves}, {current}'
+
+
+def plot_envelope(df, filename, reference=None, reference_label='reference',
+                  subtitle='wind, waves and current from the same direction'):
     '''polar plot of the limiting wind speed; directions clockwise from the bow'''
     import matplotlib
     import matplotlib.pyplot as plt
@@ -292,7 +305,7 @@ def plot_envelope(df, filename, reference=None, reference_label='reference'):
         rd = np.radians(np.append(reference['dir_deg'].values, reference['dir_deg'].values[0]))
         rv = np.append(reference['wind_kn'].values, reference['wind_kn'].values[0])
         ax.plot(rd, rv, '--', label=reference_label)
-    ax.set_title('Limiting wind speed [kn]\n(wind, waves and current from the same direction)')
+    ax.set_title(f'Limiting wind speed [kn]\n({subtitle})')
     ax.legend(loc='lower left', bbox_to_anchor=(-0.1, -0.1))
     fig.savefig(filename)
     plt.close(fig)

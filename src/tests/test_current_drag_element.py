@@ -33,3 +33,11 @@ def test_envelope_fixed_wave_and_current_directions():
     E.update(wave_direction_deg=None, current_direction_deg=None)
     envelope.set_environment(env, E, 120.0, 20.0)
     assert env['mainwavedir_deg'] == 120.0 and env['current_dir_deg'] == 120.0
+
+
+def test_plot_subtitle_describes_fixed_directions():
+    E = {'wave_offset_deg': 0.0, 'wave_direction_deg': None, 'current_direction_deg': None}
+    assert envelope.describe_directions(E) == 'wind, waves and current from the same direction'
+    E.update(wave_direction_deg=270.0, current_direction_deg=0.0)
+    s = envelope.describe_directions(E)
+    assert 'waves fixed from 270 deg' in s and 'current fixed from 0 deg' in s
