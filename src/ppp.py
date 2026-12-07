@@ -58,6 +58,13 @@ def run(filename: str):
             opt_var_bounds.append(
                 [state_attributes[item]['min'], state_attributes[item]['max']])
 
+    # DP capability envelope instead of a single equilibrium or a matrix
+    if config.get('Envelope'):
+        import core.envelope as envelope
+        envelope.run(config, ship, environment, ship_state, force_modules,
+                     opt_var_names, opt_var_bounds, filename)
+        return
+
     # In case of empty Calcmatrix run single findEquilibrium else run Matrix
     if len(CalcMatrix) == 0:
     

@@ -10,6 +10,9 @@ import force_modules.wave_forces_hull_from_uthlande as wave_forces_hull_from_uth
 import force_modules.pods as pods
 import force_modules.keels as keels
 import force_modules.hull_ice as hull_ice
+import force_modules.current_forces_from_file as current_forces_from_file
+import force_modules.thrusters as thrusters
+import force_modules.dynamic_allowance as dynamic_allowance
 import inout.output as output
 import os
 
@@ -31,6 +34,10 @@ valid_class_names={
   'PodFromFile'                 : pods.PodFromFile,
   'keelFromFile'                : keels.KeelFromFile,
   'IceDriftForceFromFile'       : hull_ice.IceDriftForceFromFile,
+  'currentForcesFromFile'       : current_forces_from_file.CurrentForcesFromFile,
+  'tunnelThruster'              : thrusters.TunnelThruster,
+  'azimuthThruster'             : thrusters.AzimuthThruster,
+  'dynamicAllowanceFromFile'    : dynamic_allowance.DynamicAllowanceFromFile,
 }
 
 unique_ids={}
@@ -206,6 +213,44 @@ def convertXMLAttributesDictEntry(name,config_dict,tag,attribute,type_id,default
             return default_value
 
 
+def read_envelope(envelopeXML, cfgpath):
+    '''
+    optional <envelope run="yes"> section: DP capability envelope (see core/envelope.py)
+        <directions_deg min="0" max="350" step="10"/>
+        <wind_max_kn>100</wind_max_kn>            upper limit of the wind speed search
+        <resolution_kn>0.1</resolution_kn>         accuracy of the limiting wind speed
+        <sea_state_file>imca.dat</sea_state_file>  "wind_kn Hs_m Tp_s", sets Hs and Tp
+        <wave_offset_deg>0</wave_offset_deg>       wave direction relative to the wind
+        <tolerance>0.005</tolerance>               allowed residual relative to the environmental load
+        <maxiter>200</maxiter>                     generations of the allocation optimizer
+    returns None if the section is missing or not switched on
+    '''
+    if envelopeXML is None or envelopeXML.get('run', 'no').lower() not in ('yes', 'true'):
+        return None
+    name = 'Envelope'
+    d = {item.tag: [item.text, item.attrib] for item in envelopeXML}
+    E = {}
+    dmin = convertXMLAttributesDictEntry(name, d, 'directions_deg', 'min', 'float', 0.0)
+    dmax = convertXMLAttributesDictEntry(name, d, 'directions_deg', 'max', 'float', 350.0)
+    step = convertXMLAttributesDictEntry(name, d, 'directions_deg', 'step', 'float', 10.0)
+    E['directions'] = [float(x) for x in np.arange(dmin, dmax + step/2, step)]
+    E['wind_max_kn'] = convertXMLDictEntry(name, d, 'wind_max_kn', 'float', 100.0)
+    E['resolution_kn'] = convertXMLDictEntry(name, d, 'resolution_kn', 'float', 0.1)
+    E['wave_offset_deg'] = convertXMLDictEntry(name, d, 'wave_offset_deg', 'float', 0.0)
+    E['tolerance'] = convertXMLDictEntry(name, d, 'tolerance', 'float', 0.005)
+    E['maxiter'] = convertXMLDictEntry(name, d, 'maxiter', 'int', 200)
+    E['seed'] = convertXMLDictEntry(name, d, 'seed', 'int', 1)
+    E['sea_state'] = None
+    if 'sea_state_file' in d:
+        import core.envelope as envelope
+        filename = os.path.join(cfgpath, convertXMLDictEntry(name, d, 'sea_state_file', 'str'))
+        try:
+            E['sea_state'] = envelope.read_sea_state_table(filename)
+        except Exception as e:
+            msg.error(name, 'Data could not be read from ' + filename + ' - ' + str(e))
+    return E
+
+
 def readconfig(filename):
     '''
     Read configuration file. The file has a very dynamic format with respect to mandatory data. 
@@ -298,6 +343,9 @@ def readconfig(filename):
     config['PlotLiveConvergence']=convertXMLDictEntry('Solver Section', config_dict, 'plotLiveConvergence', 'bool', False)
     config['nProcesses']=convertXMLDictEntry('Solver Section', config_dict, 'nProcesses', 'int', 1)
     
+    # Read the optional DP capability envelope section:
+    config['Envelope'] = read_envelope(root.find('envelope'), cfgpath)
+
     #Read output section:
     outputXML = root.find('output')
     outputs=[]

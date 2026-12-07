@@ -81,7 +81,13 @@ class WaveForcesHullFromUthlande(forces.Force_module):
 
     def calc(self, config, ship, env, fm):
 
-        TWA = env["TWD_deg"]
+        # the wave loads depend only on the sea state and the speed, not on the other
+        # state variables: reuse the last result if nothing relevant changed
+        key = (env['wavespectrum'], env['wavespreading'], env['waveHs_m'], env['waveTp_s'],
+               env['mainwavedir_deg'], float(self.STW), ship['Lpp_m'])
+        if key == getattr(self, '_cache_key', None):
+            return self.F, self.M
+
 
         # get the ship RAOs [kN/m2] for the momentary speed through water
         encRAO_X, encRAO_Y, encRAO_N = self.encounterRAO()
@@ -123,5 +129,6 @@ class WaveForcesHullFromUthlande(forces.Force_module):
         self.results['Mx'] = self.M[0]
         self.results['My'] = self.M[1]
         self.results['Mz'] = self.M[2]
-        
+
+        self._cache_key = key
         return self.F, self.M
