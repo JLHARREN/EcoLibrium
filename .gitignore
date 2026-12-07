@@ -20,3 +20,6 @@ Thumbs.db
 
 # Svenja DP case: proprietary report and derived data, kept local only
 data/testcases/svenja/
+
+# Lone DP case: proprietary report and derived data, kept local only
+data/testcases/lone/

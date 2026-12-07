@@ -7,7 +7,9 @@ is linear in the thrust components:
     tunnel thruster:   one signed thrust T along its fixed direction,
                        -u_min C_rev <= T <= u_max C   (C = maximum thrust x loss factor)
     azimuth thruster:  thrust vector (Tx, Ty) in a disk of radius u_max C, restricted
-                       to the allowed sectors (outside the forbidden zones).
+                       to the allowed sectors (outside the forbidden zones), or, with
+                       reversed thrust, on the segment of length |u_min| C_rev along
+                       reverse_direction_deg (one more piece, see below).
 The disk is replaced by an inscribed polygon (N_POLYGON sides, conservative by
 1 - cos(180/N_POLYGON) = 0.1 %). An allowed region with forbidden zones is not
 convex, but it is the union of convex pieces (sectors of at most 180 deg), so
@@ -85,8 +87,11 @@ class LPAllocation():
                 if umin > 0:
                     return f'thrust ratio of {n} has a minimum above 0'
                 m.angle(self.fm)            # sets m.sectors
-                self.thr.append(dict(name=n, m=m, kind='az', u=ids['u'], s=ids['s'], umax=umax,
-                                     pieces=convex_pieces(m.sectors)))
+                pieces = convex_pieces(m.sectors)
+                if umin < 0 and m.T_rev > 0:
+                    pieces.append('rev')    # reversed thrust along reverse_direction_deg
+                self.thr.append(dict(name=n, m=m, kind='az', u=ids['u'], s=ids['s'], umin=umin, umax=umax,
+                                     pieces=pieces))
             else:
                 self.thr.append(dict(name=n, m=m, kind='tunnel', u=ids['u'], umin=umin, umax=umax))
         return None
@@ -123,13 +128,14 @@ class LPAllocation():
                 bnds.append((lo, t['umax'] * C))
                 cost.append(1.0 / max(C, Cr, 1.0))
             else:
-                C = m.T_max * eta
-                t.update(C=C, col=len(cols))
+                C, Cr = m.T_max * eta, m.T_rev * eta
+                R, Rr = t['umax'] * C, -min(t['umin'], 0.0) * Cr
+                t.update(C=C, Cr=Cr, R=R, Rr=Rr, col=len(cols))
                 cols += [t['name'] + '.x', t['name'] + '.y', t['name'] + '.t']
                 A_cols += [self._unit_load(m, 1.0, 0.0)[rows], self._unit_load(m, 0.0, 1.0)[rows],
                            np.zeros(len(rows))]
-                R = t['umax'] * C
-                bnds += [(-R, R), (-R, R), (0.0, R)]
+                Rb = max(R, Rr)
+                bnds += [(-Rb, Rb), (-Rb, Rb), (0.0, None)]
                 cost += [0.0, 0.0, 1.0 / max(C, 1.0)]
         nv = len(cols)
         A_bal = np.array(A_cols).T                    # rows x nv
@@ -137,47 +143,67 @@ class LPAllocation():
         A_ub0 = np.vstack([A_bal, -A_bal])
         b_ub0 = np.concatenate([slack - load, slack + load])
 
-        # disk polygon: cos(k) Tx + sin(k) Ty <= R cos(pi/N);  t >= cos(k) Tx + sin(k) Ty
-        ang = 2 * np.pi * np.arange(N_POLYGON) / N_POLYGON
-        disk_A, disk_b = [], []
         az = [t for t in self.thr if t['kind'] == 'az']
-        for t in az:
-            c = t['col']
-            R = t['umax'] * t['C'] * np.cos(np.pi / N_POLYGON)
-            for a in ang:
-                row = np.zeros(nv); row[c], row[c+1] = np.cos(a), np.sin(a)
-                disk_A.append(row); disk_b.append(R)
-                row = row.copy(); row[c+2] = -1.0
-                disk_A.append(row); disk_b.append(0.0)
-
-        best = None
+        best, best_combo = None, None
         for combo in itertools.product(*[t['pieces'] for t in az]):
-            A, b = list(disk_A), list(disk_b)
+            A, b = [], []
             for t, piece in zip(az, combo):
-                if piece is None:
-                    continue
-                c = t['col']
-                a1, a2 = np.radians(piece[0]), np.radians(piece[1])
-                # inside the cone a1..a2: left of ray a1, right of ray a2
-                row = np.zeros(nv); row[c], row[c+1] = np.sin(a1), -np.cos(a1)
-                A.append(row); b.append(0.0)
-                row = np.zeros(nv); row[c], row[c+1] = -np.sin(a2), np.cos(a2)
-                A.append(row); b.append(0.0)
+                Ap, bp = self._piece_constraints(t, piece, nv)
+                A += Ap
+                b += bp
             res = linprog(cost, A_ub=np.vstack([A_ub0, *A]) if A else A_ub0,
                           b_ub=np.concatenate([b_ub0, b]), bounds=bnds, method='highs')
             if res.status == 0 and (best is None or res.fun < best.fun):
-                best = res
+                best, best_combo = res, combo
         if best is None:
             return None
-        return self._to_state(best.x)
+        return self._to_state(best.x, dict(zip([t['name'] for t in az], best_combo)))
 
-    def _to_state(self, x):
+    @staticmethod
+    def _piece_constraints(t, piece, nv):
+        '''rows A, b (A x <= b) restricting the thrust vector of azimuth thruster t to a piece:
+        None = full disk, (a1, a2) = sector of the disk, 'rev' = reversed thrust segment'''
+        c = t['col']
+        A, b = [], []
+
+        def row(ax, ay, at=0.0):
+            r = np.zeros(nv)
+            r[c], r[c+1], r[c+2] = ax, ay, at
+            return r
+
+        if piece == 'rev':
+            d = np.radians(t['m'].reverse_direction)
+            cd, sd = np.cos(d), np.sin(d)
+            A += [row(sd, -cd), row(-sd, cd)]                # on the line of the reversed thrust
+            b += [0.0, 0.0]
+            A += [row(-cd, -sd), row(cd, sd)]                # 0 <= projection <= reversed maximum
+            b += [0.0, t['Rr']]
+            A.append(row(cd * t['C'] / t['Cr'], sd * t['C'] / t['Cr'], -1.0))   # t >= projection C/Cr
+            b.append(0.0)
+            return A, b
+        # disk polygon: cos(k) Tx + sin(k) Ty <= R cos(pi/N);  t >= cos(k) Tx + sin(k) Ty
+        R = t['R'] * np.cos(np.pi / N_POLYGON)
+        for a in 2 * np.pi * np.arange(N_POLYGON) / N_POLYGON:
+            A += [row(np.cos(a), np.sin(a)), row(np.cos(a), np.sin(a), -1.0)]
+            b += [R, 0.0]
+        if piece is not None:
+            # inside the cone a1..a2: left of ray a1, right of ray a2
+            a1, a2 = np.radians(piece[0]), np.radians(piece[1])
+            A += [row(np.sin(a1), -np.cos(a1)), row(-np.sin(a2), np.cos(a2))]
+            b += [0.0, 0.0]
+        return A, b
+
+    def _to_state(self, x, pieces):
         state = {}
         for t in self.thr:
             c = t['col']
             if t['kind'] == 'tunnel':
                 T = x[c]
                 state[t['u']] = T / t['C'] if T >= 0 else (T / t['Cr'] if t['Cr'] > 0 else 0.0)
+            elif pieces[t['name']] == 'rev':
+                T = np.hypot(x[c], x[c+1])
+                state[t['u']] = -min(T / t['Cr'], -t['umin'])
+                state[t['s']] = 0.0
             else:
                 Tx, Ty = x[c], x[c+1]
                 T = np.hypot(Tx, Ty)

@@ -100,3 +100,29 @@ def test_lp_not_usable_with_fixed_thrust_ratio():
 def test_jonswap_without_waves_is_zero():
     f = np.linspace(0.05, 0.5, 20)
     assert np.all(waves.jonswap(f, 0.0, 8.0) == 0.0)
+
+
+def test_azimuth_reverse_thrust_acts_along_reverse_direction():
+    t = azimuth('Prop', 0, [{'centre_deg': '180', 'halfwidth_deg': '135'}])
+    t.T_rev = 60e3
+    t.u = -0.5
+    F, M = t.calc({}, {}, {}, {'Prop': t})
+    assert F[0] == pytest.approx(-30e3) and F[1] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_lp_uses_reverse_thrust_piece():
+    # propeller with rudder (force within +-45 deg ahead) at the stern: a pure aft load
+    # can only be held by reversed thrust
+    prop = azimuth('Prop', 0, [{'centre_deg': '180', 'halfwidth_deg': '135'}])
+    prop.T_rev = 60e3
+    fm = {'Prop': prop}
+    lp = alp.LPAllocation(CONFIG, fm, ['Propu', 'Propa'], [[-1, 1], [0, 1]], ['Prop'])
+    assert lp.usable() and 'rev' in lp.thr[0]['pieces']
+    state = lp.solve({}, np.array([40e3, 0, 0]), np.zeros(3), 100.0)   # pushes forward: hold aft
+    assert state is not None and state['Propu'] == pytest.approx(-40e3/60e3, abs=0.01)
+    F, M = balance(fm, state, [40e3, 0, 0], [0, 0, 0])
+    assert abs(F[0]) < 100 and abs(F[1]) < 100
+    assert lp.solve({}, np.array([70e3, 0, 0]), np.zeros(3), 100.0) is None   # beyond reverse thrust
+    # a side load needs the rudder sector: at most 100 kN * sin(45 deg) sideways
+    assert lp.solve({}, np.array([-70e3, 70e3, 0]), np.zeros(3), 100.0) is not None
+    assert lp.solve({}, np.array([0, 30e3, 0]), np.zeros(3), 100.0) is None   # pure side force impossible

@@ -69,3 +69,8 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   default lp): global feasibility, DE/local search missed allocations (135 deg: 31.8-40.6 kn). Environmental
   loads cached per wind speed. Svenja case 1 full envelope (36 dirs) runs in 15 s. Tests: 71 pass, same 2 old failures.
   Next: polar comparison with the report's case 1, then cases 2-12.
+- 2026-12-07: Lone DP case (Svenja's sister, `data/testcases/lone/`, git-ignored like Svenja; notes in its
+  NOTES.md). New: `waveDriftFromTable` module (drift per Hs^2 over direction and Tp), azimuthThruster
+  reverse thrust along `reverse_direction_deg` (propeller + rudder) incl. LP piece. Intact cases 1 and 13
+  rebuilt with the report's own loads (match printouts within 0.9 tf): EcoLibrium +1.2 / +1.8 kn above
+  StatCap on average, because StatCap's allocation leaves capacity unused. Tests: 74 pass, same 2 old failures.

@@ -11,6 +11,7 @@ import force_modules.pods as pods
 import force_modules.keels as keels
 import force_modules.hull_ice as hull_ice
 import force_modules.current_forces_from_file as current_forces_from_file
+import force_modules.wave_drift_from_table as wave_drift_from_table
 import force_modules.thrusters as thrusters
 import force_modules.dynamic_allowance as dynamic_allowance
 import inout.output as output
@@ -35,6 +36,7 @@ valid_class_names={
   'keelFromFile'                : keels.KeelFromFile,
   'IceDriftForceFromFile'       : hull_ice.IceDriftForceFromFile,
   'currentForcesFromFile'       : current_forces_from_file.CurrentForcesFromFile,
+  'waveDriftFromTable'          : wave_drift_from_table.WaveDriftFromTable,
   'tunnelThruster'              : thrusters.TunnelThruster,
   'azimuthThruster'             : thrusters.AzimuthThruster,
   'dynamicAllowanceFromFile'    : dynamic_allowance.DynamicAllowanceFromFile,

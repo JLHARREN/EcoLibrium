@@ -120,7 +120,11 @@ class TunnelThruster(Thruster):
 
 class AzimuthThruster(Thruster):
     '''
-    thrust in any direction outside the forbidden zones; u in [0, 1]
+    thrust in any direction outside the forbidden zones; u in [0, 1].
+    With max_reverse_kN > 0 and a state bound u >= -1, u < 0 gives reversed thrust
+    |u| max_reverse along reverse_direction_deg (e.g. a propeller with a rudder: the
+    forbidden zone limits the force angle to the rudder range ahead, astern the rudder
+    has no effect and the force acts along the ship axis).
 
     XML entries:
         azimuth         in [0, 1): position along the allowed sectors (usually a state_id).
@@ -128,6 +132,7 @@ class AzimuthThruster(Thruster):
         forbiddenZone*  any number of tags whose name starts with "forbiddenZone", attributes
                         centre_deg, halfwidth_deg and optionally dependsOn="<force module>":
                         the zone only applies if that thruster is part of the configuration.
+        reverse_direction_deg  direction of the reversed thrust force (default 180 = aft)
     '''
 
     def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
@@ -143,6 +148,7 @@ class AzimuthThruster(Thruster):
                     'half': rc.convertXMLAttributesDictEntry(name, config_dict, tag, 'halfwidth_deg', 'float'),
                     'dependsOn': rc.convertXMLAttributesDictEntry(name, config_dict, tag, 'dependsOn', 'str', default_value=''),
                 })
+        self.reverse_direction = rc.convertXMLDictEntry(name, config_dict, 'reverse_direction_deg', 'float', 180.0)
         self.sectors = None
 
     def allowed_sectors(self, fm):
@@ -181,4 +187,6 @@ class AzimuthThruster(Thruster):
 
     def calc(self, config, ship, env, fm):
         T, P, eta = self.thrust(env)
+        if T < 0:
+            return self.finish(-T, self.reverse_direction, P, eta)
         return self.finish(T, self.angle(fm), P, eta)
