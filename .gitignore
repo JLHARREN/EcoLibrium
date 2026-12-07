@@ -17,3 +17,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Svenja DP case: proprietary report and derived data, kept local only
+data/testcases/svenja/
