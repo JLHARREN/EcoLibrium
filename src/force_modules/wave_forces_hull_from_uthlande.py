@@ -14,9 +14,13 @@ class WaveForcesHullFromUthlande(forces.Force_module):
         #filename as define in XML
         filename=os.path.join(self.cfgpath, rc.convertXMLDictEntry(name, config_dict, "filename", "str"))
 
+        # roll amplitude [deg] of the RAO data set to use, if the file holds several
+        # (optional, default: first one in the file)
+        self.roll_amplitude = float(config_dict["roll_amplitude_deg"][0]) if "roll_amplitude_deg" in config_dict else None
+
         #read in the data from file
         try: 
-            self.dataX, self.dataY, self.dataN, self.speeds, self.freqs, self.headings = waves.reading_added_resistance(filename)
+            self.dataX, self.dataY, self.dataN, self.speeds, self.freqs, self.headings = waves.reading_added_resistance(filename, self.roll_amplitude)
 
         except Exception as e:
                 msg.error(name, "Data could not be read from "+filename+" - "+str(e) )

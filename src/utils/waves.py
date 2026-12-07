@@ -299,76 +299,86 @@ def spread_cossquared(theta, theta_peak=0., spreading_fun= 'cos', s=20,  units='
 
 
 
-def reading_added_resistance(filename_raw):
+def reading_added_resistance(filename_raw, roll_amplitude=None):
     '''
-    read in RAO from Uthlande file
+    read the nonlinear drift force RAOs from an Uthlande "raoDriftForces.dat" file
 
-    ToDo
-    [ ] set number of speeds and freqs as specified in file
-    [ ] enhance file reading
+    The numbers of frequencies, directions, speeds and roll amplitudes are taken
+    from the file header. Every data set is filed by its own header lines
+    ("= mu", "= v", "= a"), so the order of the data sets in the file does not matter.
+
+    roll_amplitude: roll amplitude [deg] to use, if the file holds more than one.
+                    None: use the first one listed in the header.
+
+    returns dataX, dataY, dataN, speeds, freq, headings
+        dataX, dataY, dataN: arrays [speed, frequency, heading] in kN/m^2 (kNm/m^2)
+        speeds [kn], freq [rad/s], headings [deg]
     '''
 
-    rx_dict = {
-        'dataset': re.compile(r'# data set no (?P<dataset>.*)\n'),
-        'head_fred': re.compile(r'# "wave frequency" (?P<head_fred>.*)\n')        
-    }
+    def header_values(lines, i):
+        # the line after "# <n> =number of ..." holds the values
+        return [float(v) for v in lines[i+1].lstrip('#').split()]
 
-    def _parse_line(line):
-        """
-        Do a regex search against all defined regexes and
-        return the key and match result of the first matching regex
-
-        """
-
-        for key, rx in rx_dict.items():
-            match = rx.search(line)
-            if match:
-                return key, match
-        # if there are no matches
-        return None, None
-
-
-    data_raw = []
-    nspeed=3  #ToDo: read from file
-    nfreq=31  #ToDo: read from file
     with open(filename_raw, 'r') as fh:
-        line = fh.readline()  
+        lines = fh.read().splitlines()
 
-        while line:
-            # at each line check for a match with a regex
-            key, match = _parse_line(line)    
-            
-            if key == 'dataset':
-                line = fh.readline()
-                line = fh.readline()
-                line = fh.readline()
-                line = fh.readline()  
-                for xx in np.arange(0,31,1):
-                    lst = fh.readline().split()[1:4]
-                    line = [float(i) for i in lst]
-                    data_raw = np.append(data_raw,line)
+    freq = headings = speeds = None
+    amplitudes = [0.0]
+    for i, line in enumerate(lines):
+        if '=number of angular wave frequencies' in line:
+            freq = header_values(lines, i)
+        elif '=number of directions' in line:
+            headings = header_values(lines, i)
+        elif '=number of speeds' in line:
+            speeds = header_values(lines, i)
+        elif '=number of roll amplitudes' in line:
+            amplitudes = header_values(lines, i)
+        elif line.startswith('# data set no'):
+            break
+    if freq is None or headings is None or speeds is None:
+        raise ValueError('header of '+filename_raw+' lacks frequencies, directions or speeds')
 
-            if key == 'head_fred':
-                line     = fh.readline()             
-                freq     = fh.readline().split()[1:]
-                freq     = [float(i) for i in freq]
-                line     = fh.readline()
-                headings = fh.readline().split()[1:]
-                headings = [float(i) for i in headings]
-                line     = fh.readline()
-                speeds   = fh.readline().split()[1:]
-                speeds   = [float(i) for i in speeds]
-                
+    if roll_amplitude is None:
+        roll_amplitude = amplitudes[0]
+    if not np.isclose(amplitudes, roll_amplitude).any():
+        raise ValueError(f'roll amplitude {roll_amplitude} deg not in file, available: {amplitudes}')
 
-            line = fh.readline()
-            
+    nspeed, nfreq, nhead = len(speeds), len(freq), len(headings)
+    dataX = np.full((nspeed, nfreq, nhead), np.nan)
+    dataY = np.full((nspeed, nfreq, nhead), np.nan)
+    dataN = np.full((nspeed, nfreq, nhead), np.nan)
 
-    dataX = np.transpose(np.reshape(data_raw[0::3], (nspeed,-1,nfreq)) , (0, 2, 1))
-    dataY = np.transpose(np.reshape(data_raw[1::3], (nspeed,-1,nfreq)) , (0, 2, 1))
-    dataN = np.transpose(np.reshape(data_raw[2::3], (nspeed,-1,nfreq)) , (0, 2, 1))
+    i = 0
+    while i < len(lines):
+        if not lines[i].startswith('# data set no'):
+            i += 1
+            continue
+        # read the data set header: "# <value> = mu", "= v", "= a", "= hw"
+        labels = {}
+        i += 1
+        while i < len(lines) and lines[i].startswith('#'):
+            value, _, key = lines[i].lstrip('#').partition('=')
+            labels[key.strip()] = float(value)
+            i += 1
+        rows = []
+        while i < len(lines) and lines[i].strip() and not lines[i].startswith('#'):
+            rows.append([float(v) for v in lines[i].split()[1:4]])
+            i += 1
+        if not np.isclose(labels.get('a', amplitudes[0]), roll_amplitude):
+            continue
+        if len(rows) != nfreq:
+            raise ValueError(f'data set mu={labels.get("mu")} v={labels.get("v")} has {len(rows)} rows, expected {nfreq}')
+        s = int(np.argmin(np.abs(np.array(speeds)-labels['v'])))
+        h = int(np.argmin(np.abs(np.array(headings)-labels['mu'])))
+        rows = np.array(rows)
+        dataX[s, :, h] = rows[:, 0]
+        dataY[s, :, h] = rows[:, 1]
+        dataN[s, :, h] = rows[:, 2]
+
+    if np.isnan(dataX).any():
+        raise ValueError(f'{filename_raw}: not all speed/heading combinations found for roll amplitude {roll_amplitude} deg')
 
     return dataX, dataY, dataN, speeds, freq, headings
-
 
 
 def generating_spectrum(spectra_name,Hs_m,Tp_s,
