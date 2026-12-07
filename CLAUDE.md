@@ -59,3 +59,7 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   - Known issue (not fixed): wave integration counts both 0° and 360° headings.
 - 2026-12-07: Svenja DP case notes are kept in `data/testcases/svenja/NOTES.md` (folder is git-ignored;
   user: never commit the Svenja case).
+- 2026-12-07: DP capability envelope added (commit f4cf73e): `tunnelThruster`, `azimuthThruster`,
+  `currentForcesFromFile`, `dynamicAllowanceFromFile`, `core/envelope.py` with `<envelope run="yes">`
+  config section (see docstring of `read_envelope` in `inout/readconfig.py`). Tests: 65 pass, the same
+  2 old reference-value failures. Svenja case 1 setup and next steps: `data/testcases/svenja/NOTES.md`.
