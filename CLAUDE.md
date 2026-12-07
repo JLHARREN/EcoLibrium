@@ -65,3 +65,7 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   2 old reference-value failures. Svenja case 1 setup and next steps: `data/testcases/svenja/NOTES.md`.
 - 2026-12-07: Zero-wind NaN fixed (commit be8bf21): AWA via arctan2, JONSWAP returns zeros for Hs = 0.
   Svenja case 1 at 90 deg: limiting wind 28.0 kn (report 19.0 kn). Full case 1 envelope still to be rerun.
+- 2026-12-07: Envelope thrust allocation by LP (`core/allocation_lp.py`, `<optimizer>lp|local|de</optimizer>`,
+  default lp): global feasibility, DE/local search missed allocations (135 deg: 31.8-40.6 kn). Environmental
+  loads cached per wind speed. Svenja case 1 full envelope (36 dirs) runs in 15 s. Tests: 71 pass, same 2 old failures.
+  Next: polar comparison with the report's case 1, then cases 2-12.
