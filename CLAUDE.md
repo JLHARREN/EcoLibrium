@@ -1,7 +1,7 @@
 # EcoLibrium
 
 Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`, test cases in `data/testcases/`.
-`setup.py` creates the `PPPenv` venv and installs `requirements.txt`; `startJL.py` starts Jupyter Lab in it.
+`setup.py` creates the `PPPenv` venv and installs `requirements.txt`.
 
 ## Repository
 
@@ -41,6 +41,6 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
     (old headers, rotor by `rpm` not `k`, no RPM limits/PD_kW) — needs real values from the user.
   - Tests: 54 pass; 2 fail on reference values from old code (wind −339962 vs −346453 N;
     propeller test passes rpm already converted to rps, so it's converted twice) — user to decide.
-  - `startJL.py` was deleted in the working tree (not by Claude) — confirm with the user.
+  - `startJL.py` removed (user confirmed it is no longer needed).
   - Open from review (not done): items 9–12 (module order, Flettner k mutation, righting-moment Fz,
     Kramer deg/rad) and the smaller issues list.
