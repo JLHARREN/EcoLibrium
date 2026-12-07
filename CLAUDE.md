@@ -57,3 +57,5 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   - Open: scope (utilisation check vs. full envelope), load sources, git handling of the PDF; EcoLibrium
     still lacks tunnel/azimuth thruster modules, current loads and a limiting-weather search.
   - Known issue (not fixed): wave integration counts both 0° and 360° headings.
+- 2026-12-07: Svenja DP case notes are kept in `data/testcases/svenja/NOTES.md` (folder is git-ignored;
+  user: never commit the Svenja case).
