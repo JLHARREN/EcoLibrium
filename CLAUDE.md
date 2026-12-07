@@ -47,3 +47,13 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
 - 2026-12-07: `requirements.txt` updated to the versions tested here (Python 3.13): numpy 2.2.1, scipy 1.15.1,
   pandas 2.2.3, matplotlib 3.10.0, progressbar2 4.5.0, pytest 9.0.3. Dropped unused imageio and jupyterlab.
   Verified in a fresh venv: installs cleanly, same test results, swopp case gives the same solution.
+- 2026-12-07: Svenja DP case started (`data/testcases/svenja/`, untracked; PDF is KONGSBERG PROPRIETARY —
+  don't commit it until the user decides). Report = StatCap DP capability (6 thrusters, 0 kn, 1–2 kn current).
+  - Uthlande run: `C:\Users\jan.lassen\programs\Uthlande\uthlande-database\SAL\12-0001_svenja_AZP`
+    (RAOs in `stripData/rao/RAO/raoDriftForces.dat`, copied to the svenja folder; Uthlande's own
+    station-keeping results in `manoeuvData/stationKeepingResults/{Vc2kn,Vc15kn,spec_20kn}`).
+  - Wave reader generalised (commit d714927): header-driven, `<roll_amplitude_deg>` selects the data set.
+  - Sanity check vs report case 1: surge matches at beam/quartering seas, sway ~2.5× lower than Kongsberg.
+  - Open: scope (utilisation check vs. full envelope), load sources, git handling of the PDF; EcoLibrium
+    still lacks tunnel/azimuth thruster modules, current loads and a limiting-weather search.
+  - Known issue (not fixed): wave integration counts both 0° and 360° headings.
