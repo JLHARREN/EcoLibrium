@@ -210,6 +210,10 @@ def jonswap(f, Hm0, Tp, gamma=3.3, sigma_low=.07, sigma_high=.09,
     else:
         raise ValueError('Unknown method: %s' % method)
 
+    # no waves: zero spectrum (normalising would divide 0 by 0)
+    if Hm0 <= 0:
+        return np.zeros(np.shape(f))
+
     E_pm = alpha * Hm0**2 * Tp**-4 * f**-5 * np.exp(-1.25 * (Tp * f)**-4)
 
     # JONSWAP

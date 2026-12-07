@@ -152,9 +152,10 @@ class Aero(Force_module):
         VW_b -= self.U_ship
 
         #set the apparent wind angle
-        self.AWA_deg = np.rad2deg(np.arctan(VW_b[1]/-VW_b[0]))
-        if VW_b[0] >= 0:
-            self.AWA_deg += 180
+        # arctan2 instead of arctan(y/-x): defined for zero wind (x = y = 0); same range as before
+        self.AWA_deg = np.rad2deg(np.arctan2(VW_b[1], -VW_b[0]))
+        if VW_b[0] >= 0 and self.AWA_deg < 0:
+            self.AWA_deg += 360
         #set the apparent wind speed
         self.AWS_ms = np.linalg.norm(VW_b,2)
 
