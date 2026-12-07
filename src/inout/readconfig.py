@@ -222,7 +222,12 @@ def read_envelope(envelopeXML, cfgpath):
         <sea_state_file>imca.dat</sea_state_file>  "wind_kn Hs_m Tp_s", sets Hs and Tp
         <wave_offset_deg>0</wave_offset_deg>       wave direction relative to the wind
         <tolerance>0.005</tolerance>               allowed residual relative to the environmental load
-        <maxiter>200</maxiter>                     generations of the allocation optimizer
+        <optimizer>lp</optimizer>                  thrust allocation: "lp" (linear programs, global and
+                                                   fast; tunnel/azimuth thrusters only), "local"
+                                                   (multi-start L-BFGS-B) or "de" (differential evolution)
+        <starts>16</starts>                        local: number of random start points (besides the
+                                                   previous solution)
+        <maxiter>200</maxiter>                     de: generations of the allocation optimizer
     returns None if the section is missing or not switched on
     '''
     if envelopeXML is None or envelopeXML.get('run', 'no').lower() not in ('yes', 'true'):
@@ -238,6 +243,10 @@ def read_envelope(envelopeXML, cfgpath):
     E['resolution_kn'] = convertXMLDictEntry(name, d, 'resolution_kn', 'float', 0.1)
     E['wave_offset_deg'] = convertXMLDictEntry(name, d, 'wave_offset_deg', 'float', 0.0)
     E['tolerance'] = convertXMLDictEntry(name, d, 'tolerance', 'float', 0.005)
+    E['optimizer'] = convertXMLDictEntry(name, d, 'optimizer', 'str', 'lp').strip().lower()
+    if E['optimizer'] not in ('lp', 'local', 'de'):
+        msg.error(name, 'optimizer must be "lp", "local" or "de", not ' + E['optimizer'])
+    E['starts'] = convertXMLDictEntry(name, d, 'starts', 'int', 16)
     E['maxiter'] = convertXMLDictEntry(name, d, 'maxiter', 'int', 200)
     E['seed'] = convertXMLDictEntry(name, d, 'seed', 'int', 1)
     E['sea_state'] = None
