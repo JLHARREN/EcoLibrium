@@ -66,9 +66,11 @@ def set_environment(env, E, direction, wind_kn):
     env['TWS_ms'] = wind_kn * KN
     env['TWD_deg'] = direction
     if 'current_dir_deg' in env:
-        env['current_dir_deg'] = direction
+        fixed = E.get('current_direction_deg')
+        env['current_dir_deg'] = direction if fixed is None else fixed
     if 'mainwavedir_deg' in env:
-        env['mainwavedir_deg'] = (direction + E['wave_offset_deg']) % 360.0
+        fixed = E.get('wave_direction_deg')
+        env['mainwavedir_deg'] = ((direction + E['wave_offset_deg']) if fixed is None else fixed) % 360.0
         if E['sea_state'] is not None:
             env['waveHs_m'], env['waveTp_s'] = sea_state(E['sea_state'], wind_kn)
 
@@ -227,7 +229,9 @@ class Allocation():
         ok, x, residual, load = self.solve(direction, wind_kn, x)
         row = {'dir_deg': direction, 'wind_kn': wind_kn,
                'Hs_m': self.env.get('waveHs_m', np.nan), 'Tp_s': self.env.get('waveTp_s', np.nan),
+               'wave_dir_deg': self.env.get('mainwavedir_deg', np.nan),
                'current_kn': self.env.get('current_speed_ms', np.nan) / KN,
+               'current_dir_deg': self.env.get('current_dir_deg', np.nan),
                'feasible': int(feasible and ok), 'residual': residual, 'env_load': load}
         for name, fm in self.force_modules.items():
             row[f'{name}.Fx_kN'] = fm.F[0] / 1000

@@ -12,6 +12,7 @@ import force_modules.keels as keels
 import force_modules.hull_ice as hull_ice
 import force_modules.current_forces_from_file as current_forces_from_file
 import force_modules.wave_drift_from_table as wave_drift_from_table
+import force_modules.current_drag_element as current_drag_element
 import force_modules.thrusters as thrusters
 import force_modules.dynamic_allowance as dynamic_allowance
 import inout.output as output
@@ -37,6 +38,7 @@ valid_class_names={
   'IceDriftForceFromFile'       : hull_ice.IceDriftForceFromFile,
   'currentForcesFromFile'       : current_forces_from_file.CurrentForcesFromFile,
   'waveDriftFromTable'          : wave_drift_from_table.WaveDriftFromTable,
+  'currentDragElement'          : current_drag_element.CurrentDragElement,
   'tunnelThruster'              : thrusters.TunnelThruster,
   'azimuthThruster'             : thrusters.AzimuthThruster,
   'dynamicAllowanceFromFile'    : dynamic_allowance.DynamicAllowanceFromFile,
@@ -223,6 +225,10 @@ def read_envelope(envelopeXML, cfgpath):
         <resolution_kn>0.1</resolution_kn>         accuracy of the limiting wind speed
         <sea_state_file>imca.dat</sea_state_file>  "wind_kn Hs_m Tp_s", sets Hs and Tp
         <wave_offset_deg>0</wave_offset_deg>       wave direction relative to the wind
+        <wave_direction_deg>270</wave_direction_deg>      optional: waves from a fixed direction
+                                                          (instead of wind direction + offset)
+        <current_direction_deg>0</current_direction_deg>  optional: current from a fixed direction
+                                                          (instead of the wind direction)
         <tolerance>0.005</tolerance>               allowed residual relative to the environmental load
         <optimizer>lp</optimizer>                  thrust allocation: "lp" (linear programs, global and
                                                    fast; tunnel/azimuth thrusters only), "local"
@@ -244,6 +250,8 @@ def read_envelope(envelopeXML, cfgpath):
     E['wind_max_kn'] = convertXMLDictEntry(name, d, 'wind_max_kn', 'float', 100.0)
     E['resolution_kn'] = convertXMLDictEntry(name, d, 'resolution_kn', 'float', 0.1)
     E['wave_offset_deg'] = convertXMLDictEntry(name, d, 'wave_offset_deg', 'float', 0.0)
+    E['wave_direction_deg'] = convertXMLDictEntry(name, d, 'wave_direction_deg', 'float') if 'wave_direction_deg' in d else None
+    E['current_direction_deg'] = convertXMLDictEntry(name, d, 'current_direction_deg', 'float') if 'current_direction_deg' in d else None
     E['tolerance'] = convertXMLDictEntry(name, d, 'tolerance', 'float', 0.005)
     E['optimizer'] = convertXMLDictEntry(name, d, 'optimizer', 'str', 'lp').strip().lower()
     if E['optimizer'] not in ('lp', 'local', 'de'):

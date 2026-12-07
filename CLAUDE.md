@@ -74,3 +74,6 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   reverse thrust along `reverse_direction_deg` (propeller + rudder) incl. LP piece. Intact cases 1 and 13
   rebuilt with the report's own loads (match printouts within 0.9 tf): EcoLibrium +1.2 / +1.8 kn above
   StatCap on average, because StatCap's allocation leaves capacity unused. Tests: 74 pass, same 2 old failures.
+- 2026-12-07: `currentDragElement` module (drag of a submerged element, e.g. tidal turbine) and envelope options
+  `<wave_direction_deg>` / `<current_direction_deg>` (fixed directions while the wind rotates). Lone turbine
+  variant (local): see `data/testcases/lone/NOTES.md`. Tests: 76 pass, same 2 old failures.
