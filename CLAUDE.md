@@ -63,3 +63,5 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   `currentForcesFromFile`, `dynamicAllowanceFromFile`, `core/envelope.py` with `<envelope run="yes">`
   config section (see docstring of `read_envelope` in `inout/readconfig.py`). Tests: 65 pass, the same
   2 old reference-value failures. Svenja case 1 setup and next steps: `data/testcases/svenja/NOTES.md`.
+- 2026-12-07: Zero-wind NaN fixed (commit be8bf21): AWA via arctan2, JONSWAP returns zeros for Hs = 0.
+  Svenja case 1 at 90 deg: limiting wind 28.0 kn (report 19.0 kn). Full case 1 envelope still to be rerun.
