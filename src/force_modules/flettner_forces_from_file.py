@@ -11,6 +11,37 @@ from scipy import interpolate
 import os
 
 
+def read_efficiency_file(filename):
+    '''
+    Read the flettner efficiency file. Two layouts are accepted:
+
+    long format (whitespace separated, one row per point):
+        eps   k     fD      fL    onoff
+
+    wide format (comma separated matrix, first row holds the k values,
+    first column the inflow angle eps). The single factor is used for
+    both lift and drag, and the rotor is on everywhere:
+        ,0,1,2,3
+        -180,0.1,0.1,0.1,0.1
+        ...
+
+    returns a DataFrame with columns eps, k, fD, fL, onoff
+    '''
+    with open(filename, 'r') as fh:
+        first = next((l for l in fh if l.strip() and not l.lstrip().startswith('#')), '')
+
+    if ',' in first:
+        wide = pd.read_csv(filename, index_col=0, comment='#')
+        rows = [(float(eps), float(k), float(f), float(f), 1.0)
+                for eps in wide.index for k, f in wide.loc[eps].items()]
+        return pd.DataFrame(rows, columns=['eps', 'k', 'fD', 'fL', 'onoff'])
+
+    return pd.read_csv(filename,
+                       sep=r'\s+',
+                       comment='#',
+                       names=['eps', 'k', 'fD', 'fL', 'onoff'])
+
+
 class FlettnerForcesFromFile(sail_aero.SailAero):
     '''
     Including efficiency module: Uses efficiency determined by RANSE-Euler method of Rotos at the actual 
@@ -46,16 +77,13 @@ class FlettnerForcesFromFile(sail_aero.SailAero):
         try:
             filename=os.path.join(self.cfgpath,rc.convertXMLDictEntry(name,config_dict,'filename_eta','str'))
             self.eta_degree=rc.convertXMLAttributesDictEntry(name,config_dict,'filename_eta','degree','int',default_value=3)
-            self.dfeff  = pd.read_csv(filename,
-                                      sep=r'\s+',
-                                      comment='#',
-                                      names=['eps','k','fD','fL', 'onoff'])
+            self.dfeff  = read_efficiency_file(filename)
             
             self.dfeff['eps']=tr.angleRange180(self.dfeff['eps'])
 
             # in case the -180° result is missing, copy from the +180° result
             # this is necessary to ensure smooth interpolation
-            if -180.0 not in self.dfeff['eps']:
+            if -180.0 not in self.dfeff['eps'].values:
                 missingrows={
                     'eps'  : [],
                     'k'    : [],
@@ -169,7 +197,7 @@ class FlettnerForcesFromFile(sail_aero.SailAero):
         
         # 3D-linear interpolate efficiency for lift and drag
         fD = float(self.fDinterp(self.AWA_deg,k))
-        fL = float(self.fDinterp(self.AWA_deg,k))
+        fL = float(self.fLinterp(self.AWA_deg,k))
             
         Cl = self.ClSpline(self.k)*fL
         Cd = self.CdSpline(self.k)*fD

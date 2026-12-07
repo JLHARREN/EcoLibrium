@@ -31,7 +31,7 @@ def test_propeller_from_file_Calc(setup_env, capfd):
                    'pot_file': ['pot_8675.dat', {}],
                    'rpm': [units.convertSI(100.0, 'rpm'), {}],
                    'STW_ms': [units.convertSI(15.0, 'kn'), {}]}
-    Force_module = propellers.PropellerFromFile('ThrPS', config_dict,
+    Force_module = propellers.PropellerFromFile('ThrPS', '', config_dict,
                                                 req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
     config = {}

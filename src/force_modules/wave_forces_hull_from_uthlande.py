@@ -3,15 +3,16 @@ import inout.readconfig as rc
 import inout.messages as msg
 import numpy as np
 import pandas as pd
+import os
 import utils.waves as waves
 
 
 class WaveForcesHullFromUthlande(forces.Force_module):
-    def __init__(self, name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name,config_dict,req_ship_entries, req_env_entries)
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
 
         #filename as define in XML
-        filename=rc.convertXMLDictEntry(name, config_dict, "filename", "str")
+        filename=os.path.join(self.cfgpath, rc.convertXMLDictEntry(name, config_dict, "filename", "str"))
 
         #read in the data from file
         try: 
@@ -27,6 +28,7 @@ class WaveForcesHullFromUthlande(forces.Force_module):
         rc.register_required_parameter("waveTp_s",req_env_entries,"float")
         rc.register_required_parameter("waveHs_m",req_env_entries,"float")
         rc.register_required_parameter("mainwavedir_deg",req_env_entries,"float")
+        rc.register_required_parameter("Lpp_m",req_ship_entries,"float")
 
         # ToDo: check validity of naming
 
@@ -47,51 +49,31 @@ class WaveForcesHullFromUthlande(forces.Force_module):
         self.results['Tp'] = 0.0
         self.results['Hs'] = 0.0
         # corresponding units
-        self.results['Tp'] = 's'
-        self.results['Hs'] = 'm'
+        self.units['Tp'] = 's'
+        self.units['Hs'] = 'm'
 
 
 
     # match the frequencies
     def encounterRAO(self):
         '''
-        resample the RAO for the momentary ship speed through the water
+        resample the RAO for the momentary ship speed through the water:
+        linear interpolation between the two neighbouring speeds of the file.
+        The speeds in the file are given in knots, self.STW is in m/s.
+        Outside the speed range of the file the nearest speed is used.
         '''
-        
-        #find the two closest speed interval
-        lower={     'v'    : self.speeds[0],
-                    'dataX': self.dataX[0],
-                    'dataY': self.dataY[0],
-                    'dataN': self.dataN[0],}
-        upper={     'v'    : self.speeds[-1],
-                    'dataX': self.dataX[-1],
-                    'dataY': self.dataY[-1],
-                    'dataN': self.dataN[-1],}
-        for i,v in enumerate(self.speeds):
-            if self.STW <= v:
-                lower={
-                    'v'    : self.STW,
-                    'dataX': self.dataX[i],
-                    'dataY': self.dataY[i],
-                    'dataN': self.dataN[i],
-                    }
-            elif self.STW > v:
-                upper={
-                    'v'    : self.STW,
-                    'dataX': self.dataX[i],
-                    'dataY': self.dataY[i],
-                    'dataN': self.dataN[i],
-                    }
-        #find the weight for linear interpolation
-        a = 1/(upper['v']-lower['v']) * (self.STW - lower['v'])
-        #linear interpolate
-        encRAO_X = (1-a)*lower['dataX'] + (a)*upper['dataX']
-        encRAO_Y = (1-a)*lower['dataY'] + (a)*upper['dataY']
-        encRAO_N = (1-a)*lower['dataN'] + (a)*upper['dataN']
+        speeds = np.asarray(self.speeds, dtype=float)
+        v = np.clip(self.STW/0.514444, speeds[0], speeds[-1])
+
+        # index of the upper neighbour (at least 1, so there is a lower one)
+        i = int(np.clip(np.searchsorted(speeds, v), 1, len(speeds)-1))
+        a = (v - speeds[i-1]) / (speeds[i] - speeds[i-1])
+
+        encRAO_X = (1-a)*self.dataX[i-1] + a*self.dataX[i]
+        encRAO_Y = (1-a)*self.dataY[i-1] + a*self.dataY[i]
+        encRAO_N = (1-a)*self.dataN[i-1] + a*self.dataN[i]
 
         return encRAO_X, encRAO_Y, encRAO_N
-
-   
 
     def calc(self, config, ship, env, fm):
 
@@ -121,11 +103,14 @@ class WaveForcesHullFromUthlande(forces.Force_module):
         self.F = [X, Y, 0]
         
         #calc center of effort
-        self.loc = [ N/Y + ship['Lpp_m']/2, 0, 0]
+        if Y != 0:
+            self.loc = [ N/Y + ship['Lpp_m']/2, 0, 0]
+        else:
+            self.loc = [ ship['Lpp_m']/2, 0, 0]
 
         # output results
-        self.results['Tp'] = 0.0
-        self.results['Hs'] = 0.0
+        self.results['Tp'] = env['waveTp_s']
+        self.results['Hs'] = env['waveHs_m']
         #output forces and moments
         self.results['Fx'] = self.F[0]
         self.results['Fy'] = self.F[1]

@@ -5,6 +5,10 @@ import re
 valid_spectra_names   = ['jonswap']
 valid_spreading_names = ['cos']
 
+# np.trapz was renamed to np.trapezoid in numpy 2.0 (and np.trapz is deprecated there)
+_trapezoid = getattr(np, 'trapezoid', None) or np.trapz
+
+
 def iterable(arr):
     '''Returns an iterable'''
     
@@ -134,7 +138,7 @@ def trapz_and_repeat(mtx, x, axis=-1):
     if axis < 0:
         axis += len(mtx.shape)
 
-    return expand_and_repeat(np.trapz(mtx, x, axis=axis),
+    return expand_and_repeat(_trapezoid(mtx, x, axis=axis),
                              shape=mtx.shape, expand_dims=axis)
 
 
@@ -247,7 +251,7 @@ def spread_cossquared(theta, theta_peak=0., spreading_fun= 'cos', s=20,  units='
     '''
     from math import gamma
 
-    theta = np.asarray(theta, dtype=np.float)
+    theta = np.asarray(theta, dtype=float)
 
     # convert units to radians
     if units.lower().startswith('deg'):

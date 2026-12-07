@@ -16,6 +16,7 @@ def warning(name,message):
 
 def error(name,message,defer_stop=False):
     print('  ERROR: '+name+' - '+message)
+    global error_flag
     if defer_stop:
         error_flag=True
     else:

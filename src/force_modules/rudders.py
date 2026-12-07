@@ -182,6 +182,9 @@ class RudderFromEqn(Rudder):
 
     def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
         super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
+        # calc() below is not implemented yet: stop here with a clear message
+        # instead of failing later inside the optimizer
+        msg.error(name, 'rudderFromEqn is not implemented yet. Use rudderFromFile.')
         self.rudder_area = float(config_dict['area_m2'][0])
         self.aspect_ratio = float(config_dict['aspectRatio'][0])
 

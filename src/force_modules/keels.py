@@ -6,14 +6,15 @@ import numpy as np
 from scipy import interpolate
 import inout.readconfig as rc
 import inout.messages as msg
+import os
 
 
 class Keel(forces.Force_module):
 
     total_keelforce = 0
 
-    def __init__(self, name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name, config_dict, req_ship_entries, req_env_entries)
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
 
         rc.register_required_parameter(
             "rho_sea_kgm3", req_env_entries, "float", 1025)
@@ -33,10 +34,10 @@ class Keel(forces.Force_module):
 
 class KeelFromFile(Keel):
 
-    def __init__(self, name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name, config_dict, req_ship_entries, req_env_entries)
-        self.filename = rc.convertXMLDictEntry(
-            name, config_dict, 'filename', 'str')
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
+        self.filename = os.path.join(self.cfgpath, rc.convertXMLDictEntry(
+            name, config_dict, 'filename', 'str'))
         self.keel_degree=rc.convertXMLAttributesDictEntry(name,config_dict,'filename','degree','int',default_value=3)
 
         # read thrust deduction factor and wake number over advance ratio
@@ -99,6 +100,7 @@ class KeelFromFile(Keel):
         self.results['Fx'] = self.F[0]
         self.results['Fy'] = self.F[1]
         self.results['Fz'] = self.F[2]
+        self.calcM()
         self.results['Mx'] = self.M[0]
         self.results['My'] = self.M[1]
         self.results['Mz'] = self.M[2]

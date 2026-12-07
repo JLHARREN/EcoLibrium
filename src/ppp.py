@@ -27,6 +27,12 @@ import os, subprocess
 from multiprocessing import Pool, Process, Lock, Manager
 import time
 
+def describe_environment(environment):
+    '''short list of the environment entries for console output (numbers formatted, text as is)'''
+    return [f'{k}={v:.3g}' if isinstance(v,(int,float)) else f'{k}={v}'
+            for k,v in environment.items() if 'rho_' not in k and 'AW' not in k]
+
+
 def proc_error(error_msg):
     print(error_msg,flush=True)
 
@@ -56,7 +62,7 @@ def run(filename: str):
     if len(CalcMatrix) == 0:
     
         # what are we doing:
-        print('Optimising for:',[f'{k}={v:.3g}' for k,v in environment.items() if 'rho_' not in k and 'AW' not in k])
+        print('Optimising for:',describe_environment(environment))
     
         # run optimizer
         res = findEquilibrium(config, ship, environment,
@@ -116,7 +122,7 @@ def run(filename: str):
                     #update progressbar
                     bar.update(i)
                     # what are we doing:
-                    print('Optimising for:',[f'{k}={v:.3g}' for k,v in environment.items() if 'rho_' not in k and 'AW' not in k])
+                    print('Optimising for:',describe_environment(environment))
                     #run
                     res = findEquilibrium(config, ship, environment,
                                           ship_state, force_modules, opt_var_names, opt_var_bounds, outputs, None, result_last_call=result_last_call)
@@ -174,7 +180,23 @@ def run(filename: str):
                 print(res.get())
 
 
-if __name__ == "__main__":
+def write_version(result_dir):
+    '''
+    store the git version of the source code next to the results,
+    so every result can be traced back to the code that produced it
+    '''
+    source_dir=os.path.dirname(os.path.abspath(__file__))
+    try:
+        version=subprocess.run(['git','-C',source_dir,'describe','--always','--dirty'],
+                               capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        version='unknown'
+    os.makedirs(result_dir, exist_ok=True)
+    with open(os.path.join(result_dir,'version.txt'),'w') as fh:
+        fh.write(version+'\n')
+
+
+def main():
     # ppp is being called directly from console -> parse arguments before starting computation
     parser = argparse.ArgumentParser(
         description='EcoLibrium - HSVA powering prediction for wind assisted propulsion in given environmental conditions.\n Run this from within the data folder, where your config.xml is located.')
@@ -182,9 +204,11 @@ if __name__ == "__main__":
                     help='main XML config file ')
     args = parser.parse_args()
 
-    source_dir=os.path.dirname(__file__)
-    result_dir="results_"+args.configfile.split('.')[0]
-    os.system("svnversion "+source_dir+" >"+os.path.join(result_dir,"version.txt"))
+    # same folder name as used by inout.output.OutputToFile
+    write_version(f'results_{args.configfile[:-4]}')
 
     run(args.configfile)
-    
+
+
+if __name__ == "__main__":
+    main()

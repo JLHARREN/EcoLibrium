@@ -14,3 +14,29 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
 - 2026-12-07: `git init -b main`, added `.gitignore` and this file, initial commit of `src/`, `data/`,
   `setup.py`, `startJL.py`, `requirements.txt`; remote `origin` set and pushed to `main`.
   If the push did not complete, resume with: `git push -u origin main`.
+- 2026-12-07: Code review of `src/` done (no code changed yet). State found:
+  - `ppp.py` is the working entry point; `main.py` is stale (old `findEquilibrium` signature).
+  - pytest: 44 pass, 12 fail (force-module tests use the old constructor without `cfgpath`).
+  - Neither test case runs as-is: `swopp` uses `flettnerForcesFromFile3` (doesn't exist), wide-format
+    efficiency files (code expects long `eps k fD fL onoff`), and has no `phi` in `<stateVector>`;
+    `mo5375_3DoF` uses the wave module, which fails to load.
+  - Wave/Pod/Keel/Ice modules lack the `cfgpath` constructor argument; Pod/Keel/Ice never call `calcM()`.
+  - Main bugs: Flettner `fL` uses `fDinterp`; output is written before AWA/AWS are set (CSV shows 0);
+    `messages.error(defer_stop=True)` lacks `global` so it never stops the run.
+  - Next step: user to decide which fixes to apply.
+- 2026-12-07: Review items 1–8 fixed (working tree, **not committed yet**):
+  - `equi.py`: `MinPower.evaluate()` computes forces once per state vector (cached) for objective and
+    constraint; after the optimizer, re-evaluates at `res.x` and copies AWA/AWS into env before writing.
+    "Number of force evaluations" now counts real evaluations (higher than before, same results).
+  - Flettner `fL` uses `fLinterp`; efficiency file may be long or wide (eps × k matrix) format.
+  - Waves/Pod/Keel/Ice: take `cfgpath`, join file paths, call `calcM()`. Waves: speed interpolation
+    rewritten (file speeds in kn). `rudderFromEqn` stops with a clear error (not implemented).
+  - `messages.error` uses `global error_flag`. `waves.py`: `np.float` → `float`, trapz/trapezoid shim.
+  - `main.py` is a wrapper for `ppp.main()`; `svnversion` replaced by `git describe` → `version.txt`.
+  - `swopp/cfg_with2.xml` runs (module name fixed, `phi` added). `mo5375_3DoF` still outdated
+    (old headers, rotor by `rpm` not `k`, no RPM limits/PD_kW) — needs real values from the user.
+  - Tests: 54 pass; 2 fail on reference values from old code (wind −339962 vs −346453 N;
+    propeller test passes rpm already converted to rps, so it's converted twice) — user to decide.
+  - `startJL.py` was deleted in the working tree (not by Claude) — confirm with the user.
+  - Open from review (not done): items 9–12 (module order, Flettner k mutation, righting-moment Fz,
+    Kramer deg/rad) and the smaller issues list.

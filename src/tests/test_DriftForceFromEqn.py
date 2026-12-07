@@ -24,7 +24,7 @@ def test_constructor_no_state_id(setup_env,capfd):
     req_ship_entries = {}
     req_env_entries = {}
     fm = hull_hydro.DriftForceFromEqn(
-        "Drift", config_dict, req_ship_entries, req_env_entries)
+        "Drift", '', config_dict, req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
 
     # assert out == ""
@@ -50,7 +50,7 @@ def test_constructor_with_state_id(setup_env,capfd):
     req_ship_entries = {}
     req_env_entries = {}
     fm = hull_hydro.DriftForceFromEqn(
-        "Drift", config_dict, req_ship_entries, req_env_entries)
+        "Drift", '', config_dict, req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
 
     assert out == ""
@@ -75,7 +75,7 @@ def test_constructor_with_same_id(setup_env,capfd):
     req_env_entries = {}
     rc.unique_ids["Drift"]="Force module"
     fm = hull_hydro.DriftForceFromEqn(
-        "Drift", config_dict, req_ship_entries, req_env_entries)
+        "Drift", '', config_dict, req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
 
     assert out == "  ERROR: Force module -  Id Drift must be unique but was used before (Force module)\n"
@@ -100,7 +100,7 @@ def test_constructor_with_value(setup_env,capfd):
     req_ship_entries = {}
     req_env_entries = {}
     fm = hull_hydro.DriftForceFromEqn(
-        "Drift", config_dict, req_ship_entries, req_env_entries)
+        "Drift", '', config_dict, req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
 
     #assert out == '   INFO: Drift3 - The given value will be overwritten by the state vector entry.\n'

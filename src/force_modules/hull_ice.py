@@ -16,6 +16,7 @@ from utils.units import *
 import inout.readconfig as rc
 import inout.messages as msg
 from scipy.interpolate import LinearNDInterpolator
+import os
 
 
 class IceDriftForceFromFile(forces.Force_module):
@@ -37,8 +38,8 @@ class IceDriftForceFromFile(forces.Force_module):
 
     '''
 
-    def __init__(self, name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name, config_dict, req_ship_entries, req_env_entries)
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
         
         #ice thickness
         self.thick = rc.convertXMLDictEntry(name, config_dict, 'thickness_m', 'float')
@@ -51,7 +52,7 @@ class IceDriftForceFromFile(forces.Force_module):
         self.couple_state_variable(config_dict, 'STW_ms', 'STW')
 
         try:
-            self.df = pd.read_csv(rc.convertXMLDictEntry(name, config_dict, 'filename', 'str'), sep=r'\s+', comment='#')
+            self.df = pd.read_csv(os.path.join(self.cfgpath, rc.convertXMLDictEntry(name, config_dict, 'filename', 'str')), sep=r'\s+', comment='#')
         except Exception as e:
             msg.error(name, 'Data could not be read from ' + config_dict['filename'][0]+' - '+str(e))
 
@@ -121,6 +122,7 @@ class IceDriftForceFromFile(forces.Force_module):
         self.results['Fx'] = self.F[0]
         self.results['Fy'] = self.F[1]
         self.results['Fz'] = self.F[2]
+        self.calcM()
         self.results['Mx'] = self.M[0]
         self.results['My'] = self.M[1]
         self.results['Mz'] = self.M[2]

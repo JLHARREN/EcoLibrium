@@ -12,7 +12,7 @@ def test_hull_aero(capfd):
                    'beta_deg': [None, {'state_id': 'beta'}], 'phi_deg': [None, {'state_id': 'phi'}], 'STW_ms': [None, {'state_id': 'STW'}]}
     req_ship_entries = {}
     req_env_entries = {}
-    fm = hull_aero.HullAero('Wind', config_dict,
+    fm = hull_aero.HullAero('Wind', '', config_dict,
                             req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
     assert 'rho_air_kgm3' in req_env_entries.keys()

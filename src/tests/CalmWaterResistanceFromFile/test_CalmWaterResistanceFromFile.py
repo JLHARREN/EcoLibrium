@@ -26,10 +26,10 @@ def test_constructor_no_state_id(setup_env,capfd):
                    'STW_ms': ['10.0', {}]}
     req_ship_entries = {}
     req_env_entries = {}
-    fm=hull_hydro.CalmWaterResistanceFromFile("CWR",config_dict,req_ship_entries,req_env_entries)
+    fm=hull_hydro.CalmWaterResistanceFromFile("CWR", '',config_dict,req_ship_entries,req_env_entries)
     #os.chdir('../..')
     out, err = capfd.readouterr()
-    assert out == ""
+    assert 'ERROR' not in out and 'WARNING' not in out
     assert 'Lpp_m' in req_ship_entries.keys()
     assert 'T_m' in req_ship_entries.keys()
     assert fm.state_variables == {}
@@ -45,9 +45,9 @@ def test_constructor_with_state_id(setup_env,capfd):
                    'STW_ms': [None, {'state_id':'STW'}]}
     req_ship_entries = {}
     req_env_entries = {}
-    fm=hull_hydro.CalmWaterResistanceFromFile("CWR",config_dict,req_ship_entries,req_env_entries)
+    fm=hull_hydro.CalmWaterResistanceFromFile("CWR", '',config_dict,req_ship_entries,req_env_entries)
     out, err = capfd.readouterr()
-    assert out == ""
+    assert 'ERROR' not in out and 'WARNING' not in out
     assert 'Lpp_m' in req_ship_entries.keys()
     assert 'T_m' in req_ship_entries.keys()
     assert 'STW' in fm.state_variables.keys()

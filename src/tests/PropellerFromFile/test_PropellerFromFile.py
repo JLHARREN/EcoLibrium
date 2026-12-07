@@ -31,7 +31,7 @@ def test_propeller_from_file(setup_env, capfd):
                    'pot_file': ['pot_8675.dat', {}],
                    'rpm': [None, {'state_id': 'rpm'}],
                    'STW_ms': [None, {'state_id': 'STW'}]}
-    fm = propellers.PropellerFromFile('ThrPS', config_dict,
+    fm = propellers.PropellerFromFile('ThrPS', '', config_dict,
                                       req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
     assert 'rho_sea_kgm3' in req_env_entries.keys()

@@ -6,7 +6,7 @@ import inout.readconfig as rc
 import inout.messages as msg
 import utils.units as units
 import utils.transforms as tr
-from scipy import interpolate
+import os
 
 
 class Pod(forces.Force_module):
@@ -16,8 +16,8 @@ class Pod(forces.Force_module):
     - PodFromFile
     '''
 
-    def __init__(self,name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name,config_dict,req_ship_entries, req_env_entries)
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
         
         rc.register_required_parameter("rho_sea_kgm3",req_env_entries,"float",1025)
 
@@ -40,13 +40,13 @@ class PodFromFile(Pod):
             J   KT   10KQ
         
     '''
-    def __init__(self, name, config_dict, req_ship_entries, req_env_entries):
-        super().__init__(name, config_dict, req_ship_entries, req_env_entries)
+    def __init__(self, name, cfgpath, config_dict, req_ship_entries, req_env_entries):
+        super().__init__(name, cfgpath, config_dict, req_ship_entries, req_env_entries)
 
 
         # read thrust deduction factor and wake number over advance ratio
         try:
-            self.dfinter  = pd.read_csv(rc.convertXMLDictEntry(name,config_dict,'interaction_file','str'),sep=r'\s+',comment='#')
+            self.dfinter  = pd.read_csv(os.path.join(self.cfgpath,rc.convertXMLDictEntry(name,config_dict,'interaction_file','str')),sep=r'\s+',comment='#')
             self.interaction_degree=rc.convertXMLAttributesDictEntry(name,config_dict,'interaction_file','degree','int',default_value=3)
             self.dfinter['epsilon_star'] = np.arctan2(self.dfinter['ADVC'], 0.7*np.pi)
         except Exception as e:
@@ -54,7 +54,7 @@ class PodFromFile(Pod):
 
         # read POT file
         try: 
-            self.dfpot  = pd.read_csv(rc.convertXMLDictEntry(name,config_dict,'pot_file','str'),sep=r'\s+',comment='#')
+            self.dfpot  = pd.read_csv(os.path.join(self.cfgpath,rc.convertXMLDictEntry(name,config_dict,'pot_file','str')),sep=r'\s+',comment='#')
             self.pot_degree=rc.convertXMLAttributesDictEntry(name,config_dict,'pot_file','degree','int',default_value=3)
         except Exception as e:
             msg.error(name, 'Data could not be read from '+config_dict['pot_file'][0]+' - '+str(e))
@@ -157,6 +157,7 @@ class PodFromFile(Pod):
         self.results['Fx'] = self.F[0]
         self.results['Fy'] = self.F[1]
         self.results['Fz'] = self.F[2]
+        self.calcM()
         self.results['Mx'] = self.M[0]
         self.results['My'] = self.M[1]
         self.results['Mz'] = self.M[2]

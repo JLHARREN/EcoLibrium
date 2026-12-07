@@ -63,7 +63,7 @@
       <phi_deg state_id='phi'></phi_deg>
       <STW_ms state_id="STW"/>
     </windForcesHullFromFile>
-    <flettnerForcesFromFile3 name="FlettnerAft">
+    <flettnerForcesFromFile name="FlettnerAft">
       <filename_pol>cfgdata/flettner_polar.dat</filename_pol>
       <filename_eta>cfgdata/flettner_efficiency_aft.dat</filename_eta>
       <location_m>56.21 8.56 21.0</location_m>
@@ -76,8 +76,8 @@
       <phi_deg state_id='phi'></phi_deg>
       <STW_ms state_id="STW"/>
       <k state_id="k2"/>
-    </flettnerForcesFromFile3>
-    <flettnerForcesFromFile3 name="FlettnerFwd">
+    </flettnerForcesFromFile>
+    <flettnerForcesFromFile name="FlettnerFwd">
       <filename_pol>cfgdata/flettner_polar.dat</filename_pol>
       <filename_eta>cfgdata/flettner_efficiency_fwd.dat</filename_eta>
       <location_m>135.86 -8.46 21.0</location_m>
@@ -90,13 +90,14 @@
       <phi_deg state_id='phi'></phi_deg>
       <STW_ms state_id="STW"/>
       <k state_id="k1"/>
-    </flettnerForcesFromFile3>
+    </flettnerForcesFromFile>
   </forceModules>
   <stateVector>
     <STW optimize="no">7.20216</STW>
     <rpm min="30" max="250" optimize="yes">90.0</rpm>
     <delta min="-20" max="20" optimize="yes">0.0</delta>
     <beta min="-5" max="5" optimize="yes">0.0</beta>
+    <phi optimize="no">0.0</phi>
     <k1 min="0" max="8" optimize="no">4.69</k1>
     <k2 min="0" max="8" optimize="no">5.37</k2>
   </stateVector>

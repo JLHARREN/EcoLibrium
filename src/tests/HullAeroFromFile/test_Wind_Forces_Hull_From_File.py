@@ -28,7 +28,7 @@ def test_WindForcesHullFromFile(setup_env, capfd):
     req_ship_entries = {}
     req_env_entries = {}
     fm = hull_from_file.WindForcesHullFromFile(
-        'Wind', config_dict, req_ship_entries, req_env_entries)
+        'Wind', '', config_dict, req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
     assert 'AL_m2' in req_ship_entries.keys()
     assert 'AF_m2' in req_ship_entries.keys()
@@ -44,7 +44,7 @@ def test_WindForcesHullFromFile_Calc(setup_env, capfd):
     req_env_entries = {}
     config_dict = config_dict = {'filename': ['hull_aero.dat', {}],
                                  'beta_deg': [0, {'state_id': 'beta'}], 'phi_deg': [None, {'state_id': 'phi'}], 'STW_ms': [units.convertSI(15.0, 'kn'), {}]}
-    Force_module = hull_from_file.WindForcesHullFromFile('Wind', config_dict,
+    Force_module = hull_from_file.WindForcesHullFromFile('Wind', '', config_dict,
                                                          req_ship_entries, req_env_entries)
     out, err = capfd.readouterr()
     config = {}
