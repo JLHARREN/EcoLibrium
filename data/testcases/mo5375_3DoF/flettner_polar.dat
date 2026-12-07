@@ -1,0 +1,22 @@
+# G. Bordogna, S. Muggiasca, S. Giappino, M. Belloli, J.A. Keuning, R.H.M. Huijsmans, A.P. van ’t Veer,
+# Experiments on a Flettner rotor at critical and supercritical Reynolds numbers,
+# Journal of Wind Engineering and Industrial Aerodynamics,
+# Volume 188,
+# 2019,
+# Pages 19-29,
+# ISSN 0167-6105,
+# https://doi.org/10.1016/j.jweia.2019.02.006.
+# Data for a Re = 3.6e5
+k	Cl	Cd	Cpow
+0	0	0.841638	0
+0.5	0.240069	0.651604	0.009
+1	0.922087	0.541256	0.018
+1.5	2.21276	0.528204	0.033
+2	4.09286	0.696142	0.077
+2.5	6.42821	1.10419	0.095
+3	8.55987	1.65672	0.177
+3.5	10.0972	2.32909	0.299
+4	11.1114	2.9193	0.401
+4.5	11.7267	3.34929	0.567
+5	12.0779	3.74755	0.786
+

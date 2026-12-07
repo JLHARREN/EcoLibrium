@@ -1,0 +1,19 @@
+# Documentation (kept local only)
+doc/
+
+# Virtual environment created by setup.py
+PPPenv/
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

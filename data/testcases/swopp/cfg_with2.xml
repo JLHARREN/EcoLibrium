@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <solver>
+   <!-- weighting factors for equilibrium finding (e.g. via optimization algorithm), for components of objective function -->
+    <dimensionWeightsForces>1 1 0</dimensionWeightsForces>
+    <dimensionWeightsMoments>0 0 0.1</dimensionWeightsMoments>
+  </solver>
+  <ship>
+    <Lpp_m>178.5</Lpp_m>
+    <B_m>32.26</B_m>
+    <T_m>10.47</T_m>
+    <Loa_m>183.2</Loa_m>
+    <LCB_m>93.177</LCB_m>
+    <AL_m2>2330.87</AL_m2>
+    <AF_m2>861.5</AF_m2>
+    <Displ_t>47819.3</Displ_t>
+    <CB>0.773</CB>
+    <GMt>2.8</GMt>
+  </ship>
+  <environment>
+    <rho_sea_kgm3>1025.9</rho_sea_kgm3>
+    <rho_air_kgm3>1.2255</rho_air_kgm3>
+    <TWS_ms>10</TWS_ms><!-- [m/s] True wind speed -->
+    <TWD_deg>120</TWD_deg><!-- [deg] True wind direction in earth fixed coordinate system-->
+    <!-- apparent wind angle will be set from the calculation -->
+    <AWS_ms>0</AWS_ms>
+    <AWA_deg>0</AWA_deg>
+  </environment>
+  <forceModules>
+    <calmWaterResistanceFromFile name="CWR">
+      <filename>cfgdata/hull_resistance.dat</filename>
+      <STW_ms state_id='STW'/>
+    </calmWaterResistanceFromFile>
+    <DriftForceFromFile  name="Drift">
+      <filename>cfgdata/hull_driftforce.dat</filename>
+      <beta_deg state_id='beta'></beta_deg>
+      <STW_ms state_id="STW"/>
+    </DriftForceFromFile> 
+    <propellerThrustFromFile name="Prop">
+      <location_m>3.340 0.000 3.49</location_m>
+      <diameter_m const="PSDia">6.5</diameter_m>
+      <interaction_file>cfgdata/hull_interaction.dat</interaction_file>
+      <pot_file>cfgdata/pot_8789.dat</pot_file>
+      <rpm state_id="rpm"/>
+      <STW_ms state_id="STW"/>
+    </propellerThrustFromFile>
+    <rudderFromFile name="Rudder">
+      <filename>cfgdata/rudder_lift_and_drag.dat</filename>
+      <location_m>0.000 0.000 2.050</location_m>
+      <rotAxis>0 0 1</rotAxis>
+      <neutralAxis>1 0 0</neutralAxis>
+      <area_m2>48.8</area_m2>
+      <rudder_height_m>9.2</rudder_height_m>
+      <propeller>Prop</propeller>
+      <delta_offset_deg>0</delta_offset_deg>
+      <delta_deg state_id="delta">0.0</delta_deg>
+      <beta_deg state_id="beta"/>
+      <STW_ms state_id="STW"/>
+    </rudderFromFile>
+    <windForcesHullFromFile name="Wind">
+      <filename>cfgdata/hull_aero.dat</filename>
+      <beta_deg state_id='beta'></beta_deg>
+      <phi_deg state_id='phi'></phi_deg>
+      <STW_ms state_id="STW"/>
+    </windForcesHullFromFile>
+    <flettnerForcesFromFile3 name="FlettnerAft">
+      <filename_pol>cfgdata/flettner_polar.dat</filename_pol>
+      <filename_eta>cfgdata/flettner_efficiency_aft.dat</filename_eta>
+      <location_m>56.21 8.56 21.0</location_m>
+      <diameter_m>4.000</diameter_m>
+      <height_m>20</height_m>
+      <FlettnerRPMmin>10</FlettnerRPMmin>
+      <FlettnerRPMmax>230</FlettnerRPMmax>
+      <PD_kW>80</PD_kW>
+      <beta_deg state_id='beta'></beta_deg>
+      <phi_deg state_id='phi'></phi_deg>
+      <STW_ms state_id="STW"/>
+      <k state_id="k2"/>
+    </flettnerForcesFromFile3>
+    <flettnerForcesFromFile3 name="FlettnerFwd">
+      <filename_pol>cfgdata/flettner_polar.dat</filename_pol>
+      <filename_eta>cfgdata/flettner_efficiency_fwd.dat</filename_eta>
+      <location_m>135.86 -8.46 21.0</location_m>
+      <diameter_m>4.000</diameter_m>
+      <height_m>24</height_m>
+      <FlettnerRPMmin>10</FlettnerRPMmin>
+      <FlettnerRPMmax>230</FlettnerRPMmax>
+      <PD_kW>80</PD_kW>
+      <beta_deg state_id='beta'></beta_deg>
+      <phi_deg state_id='phi'></phi_deg>
+      <STW_ms state_id="STW"/>
+      <k state_id="k1"/>
+    </flettnerForcesFromFile3>
+  </forceModules>
+  <stateVector>
+    <STW optimize="no">7.20216</STW>
+    <rpm min="30" max="250" optimize="yes">90.0</rpm>
+    <delta min="-20" max="20" optimize="yes">0.0</delta>
+    <beta min="-5" max="5" optimize="yes">0.0</beta>
+    <k1 min="0" max="8" optimize="no">4.69</k1>
+    <k2 min="0" max="8" optimize="no">5.37</k2>
+  </stateVector>
+  <calc_matrix run="False">
+    <!-- holds a list of parameters to vary -->
+    <environment>
+        <TWS_ms  min="5" max="15" steps="5">True</TWS_ms>
+        <TWD_deg min="0" max="358" steps="2">True</TWD_deg>
+    </environment>
+    <state>
+        <!-- could you please only add state variables that are not optimized -->
+        <STW min="7.20216" max="7.20216" steps="1.0">True</STW>
+    </state>
+  </calc_matrix>
+<output>
+    <file filename="polar.csv" decimals="3" separator=';' mincolwidth="7">
+        TWS_ms, TWD_deg, AWS_ms, AWA_deg,  STW,
+        Prop.PD, FlettnerFwd.PD, FlettnerAft.PD
+    </file>
+    <file filename="raw.csv" decimals="3"  separator=';'>
+        TWS_ms, TWD_deg, AWS_ms, AWA_deg, STW,
+        CWR, Prop, Rudder, Wind, FlettnerFwd, FlettnerAft
+    </file>
+</output>
+  
+</config>
