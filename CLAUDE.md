@@ -9,6 +9,10 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
 - `doc/` is **not** uploaded — excluded via `.gitignore` (also `PPPenv/`, `__pycache__/`, `.pytest_cache/`).
 - `gh` CLI is not installed on this machine; use plain `git` (Git Credential Manager handles auth).
 
+## Workflow
+
+- Commit automatically once a change builds and `python -m pytest -q` (in `src/`) passes.
+
 ## Progress log
 
 - 2026-12-07: `git init -b main`, added `.gitignore` and this file, initial commit of `src/`, `data/`,
@@ -24,7 +28,7 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
   - Main bugs: Flettner `fL` uses `fDinterp`; output is written before AWA/AWS are set (CSV shows 0);
     `messages.error(defer_stop=True)` lacks `global` so it never stops the run.
   - Next step: user to decide which fixes to apply.
-- 2026-12-07: Review items 1–8 fixed (working tree, **not committed yet**):
+- 2026-12-07: Review items 1–8 fixed (commit 240fd3b, not pushed yet):
   - `equi.py`: `MinPower.evaluate()` computes forces once per state vector (cached) for objective and
     constraint; after the optimizer, re-evaluates at `res.x` and copies AWA/AWS into env before writing.
     "Number of force evaluations" now counts real evaluations (higher than before, same results).
