@@ -272,9 +272,19 @@ def run(config, ship, environment, ship_state, force_modules, opt_var_names, opt
     outfolder = f'results_{configfile[:-4]}'
     os.makedirs(outfolder, exist_ok=True)
     df.to_csv(os.path.join(outfolder, 'envelope.csv'), index=False, float_format='%.4g')
-    plot_envelope(df, os.path.join(outfolder, 'envelope.pdf'), subtitle=describe_directions(E))
+    title = case_title(E, configfile)
+    plot_envelope(df, os.path.join(outfolder, 'envelope.pdf'), subtitle=describe_directions(E), title=title)
+    import core.topview as topview
+    topview.plot_topview(df, force_modules, configfile, os.path.join(outfolder, 'topview_all.pdf'), title=title)
     print(df[['dir_deg', 'wind_kn', 'Hs_m', 'Tp_s', 'feasible']].to_string(index=False))
     return df
+
+
+def case_title(E, configfile):
+    '''case name (default: config file name) and the failed thrusters, if given'''
+    name = E.get('case_name') or os.path.splitext(os.path.basename(configfile))[0]
+    failed = E.get('failed')
+    return name + (f'\nFailed: {failed}' if failed else '')
 
 
 def describe_directions(E):
@@ -290,12 +300,16 @@ def describe_directions(E):
 
 
 def plot_envelope(df, filename, reference=None, reference_label='reference',
-                  subtitle='wind, waves and current from the same direction'):
-    '''polar plot of the limiting wind speed; directions clockwise from the bow'''
+                  subtitle='wind, waves and current from the same direction', title=''):
+    '''polar plot of the limiting wind speed; directions clockwise from the bow.
+    title (case name, failed thrusters) and subtitle are put above the polar axes, clear of
+    the direction labels'''
+    import textwrap
     import matplotlib
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    fig = plt.figure(figsize=(7, 7))
-    ax = fig.add_subplot(111, projection='polar')
+    fig = plt.figure(figsize=(7, 7.8))
+    ax = fig.add_axes([0.1, 0.06, 0.8, 0.70], projection='polar')
     ax.set_theta_zero_location('N')
     ax.set_theta_direction(-1)
     d = np.radians(np.append(df['dir_deg'].values, df['dir_deg'].values[0]))
@@ -305,7 +319,14 @@ def plot_envelope(df, filename, reference=None, reference_label='reference',
         rd = np.radians(np.append(reference['dir_deg'].values, reference['dir_deg'].values[0]))
         rv = np.append(reference['wind_kn'].values, reference['wind_kn'].values[0])
         ax.plot(rd, rv, '--', label=reference_label)
-    ax.set_title(f'Limiting wind speed [kn]\n({subtitle})')
+    i = int(np.argmin(df['wind_kn'].values))
+    head = '\n'.join([w for line in title.splitlines() for w in textwrap.wrap(line, 70)]
+                     + ['Limiting wind speed [kn]'])
+    fig.text(0.04, 0.975, head, fontsize=12, va='top')
+    fig.text(0.04, 0.975 - 0.034 * (head.count('\n') + 1) - 0.005,
+             '\n'.join(textwrap.wrap(f'{subtitle}; minimum {df["wind_kn"].iloc[i]:.1f} kn '
+                                     f'at {df["dir_deg"].iloc[i]:g} deg', 95)),
+             fontsize=8.5, color='#6b6b6b', va='top')
     ax.legend(loc='lower left', bbox_to_anchor=(-0.1, -0.1))
     fig.savefig(filename)
     plt.close(fig)

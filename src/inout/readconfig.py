@@ -236,6 +236,8 @@ def read_envelope(envelopeXML, cfgpath):
         <starts>16</starts>                        local: number of random start points (besides the
                                                    previous solution)
         <maxiter>200</maxiter>                     de: generations of the allocation optimizer
+        <case_name>Case 22 (WCF)</case_name>       optional: name in the plot titles (default: config file name)
+        <failed>T2, T5, T6</failed>                optional: failed thrusters, stated in the plot titles
     returns None if the section is missing or not switched on
     '''
     if envelopeXML is None or envelopeXML.get('run', 'no').lower() not in ('yes', 'true'):
@@ -259,6 +261,8 @@ def read_envelope(envelopeXML, cfgpath):
     E['starts'] = convertXMLDictEntry(name, d, 'starts', 'int', 16)
     E['maxiter'] = convertXMLDictEntry(name, d, 'maxiter', 'int', 200)
     E['seed'] = convertXMLDictEntry(name, d, 'seed', 'int', 1)
+    E['case_name'] = (d['case_name'][0] or '').strip() if 'case_name' in d else None
+    E['failed'] = (d['failed'][0] or '').strip() if 'failed' in d else None
     E['sea_state'] = None
     if 'sea_state_file' in d:
         import core.envelope as envelope

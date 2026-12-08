@@ -77,3 +77,7 @@ Ship force-equilibrium / performance prediction tool (Python). Sources in `src/`
 - 2026-12-07: `currentDragElement` module (drag of a submerged element, e.g. tidal turbine) and envelope options
   `<wave_direction_deg>` / `<current_direction_deg>` (fixed directions while the wind rotates). Lone turbine
   variant (local): see `data/testcases/lone/NOTES.md`. Tests: 76 pass, same 2 old failures.
+- 2026-12-08: Envelope output: plot title gives the case name and failed thrusters (`<case_name>`, `<failed>`
+  in the envelope section, default name = config file), title no longer overlaps the 0 deg label;
+  every envelope run also writes `topview_all.pdf` (`core/topview.py`, moved from the lone case script).
+  Lone heading 0/-15/+15 failure modes (report cases 14-24) and worst-case plots: `data/testcases/lone/NOTES.md`.
